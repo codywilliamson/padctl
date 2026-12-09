@@ -1,0 +1,18 @@
+{
+  "layers": [
+    {
+      "name": "Layer1",
+      "keys": [
+        { "name": "Mute", "chord": ["win", "alt", "k"] },
+        { "name": "Mute in Teams", "chord": ["ctrl", "shift", "m"] },
+        { "name": "Lock", "chord": ["win", "l"] },
+        { "name": "Shrug", "text": "¯\\_(ツ)_/¯" },
+        {},
+        {},
+        {},
+        {},
+        {}
+      ]
+    }
+  ]
+}
