@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>padctl</AssemblyName>
+    <RootNamespace>Padctl</RootNamespace>
+    <PublishAot>true</PublishAot>
+    <!-- LibraryImport generates unsafe marshalling for the hid and cfgmgr32 calls -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- sdk 10.0.401 defaults to the 10.0.12 packs, which carry GHSA-p3jp-9v83-76w9. drop this once the sdk moves past it -->
+    <RuntimeFrameworkVersion>10.0.16</RuntimeFrameworkVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Padctl.Tests" />
+    <PackageReference Include="XenoAtom.CommandLine" />
+  </ItemGroup>
+</Project>
