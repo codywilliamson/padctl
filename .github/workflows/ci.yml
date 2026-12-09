@@ -17,9 +17,9 @@ jobs:
     # the pad's hid interfaces are reached through win32, so the tool and its tests are windows only
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
           cache: true
@@ -29,7 +29,7 @@ jobs:
       - name: ci
         run: dotnet build.cs ci
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: padctl-win-x64
           path: artifacts/publish/padctl.exe
