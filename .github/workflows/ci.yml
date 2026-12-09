@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # the pad's hid interfaces are reached through win32, so the tool and its tests are windows only
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      # restore (locked), build, unit tests, native publish, then e2e against the published exe
+      - name: ci
+        run: dotnet build.cs ci
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: padctl-win-x64
+          path: artifacts/publish/padctl.exe
+          if-no-files-found: error
