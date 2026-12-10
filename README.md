@@ -85,10 +85,17 @@ Launcher keys (open a file, folder, URL or app) are the one kind that does not t
 | Command | Does |
 |---|---|
 | `padctl info` | Key count, firmware and bootloader versions, layer count |
+| `padctl show [file] [--open]` | Draws each key and what it does as a grid. `--open` puts the same grid in a browser page you can print. Given a layout file, draws that and needs no pad. |
 | `padctl export` | Prints the pad's layers as a layout file |
 | `padctl apply <file> [--yes]` | Shows the changes, and with `--yes` stores them and verifies |
 | `padctl dump` | Every key as raw type and value bytes |
 | `padctl listen [--seconds N]` | Prints the events the pad sends the host |
+
+```
+> padctl show examples/mute.json
+```
+
+The grid numbers keys left to right from the top left, the same order as the `keys` array in a layout file. Key 0 is confirmed as top left on the 9-key pad; the rest of the order is assumed.
 
 Exit codes: `0` success, `1` failed, `2` usage or a bad layout file, `3` keypad not found, `4` the keypad refused or didn't answer.
 

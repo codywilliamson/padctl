@@ -26,6 +26,7 @@ Step[] e2e =
     new("e2e version", EXE, ["--version"]),
     new("e2e apply help", EXE, ["apply", "--help"], Expect: "--yes"),
     new("e2e missing layout", EXE, ["apply", "no-such-layout.json"], ExitCode: EXIT_USAGE, Expect: "can't read layout file"),
+    new("e2e show layout", EXE, ["show", "examples/mute.json"], Expect: "win+alt+k"),
     new("e2e no layout", EXE, ["apply"], ExitCode: EXIT_USAGE, Expect: "Missing required argument"),
     new("e2e unknown command", EXE, ["frobnicate"], ExitCode: EXIT_USAGE),
 ];

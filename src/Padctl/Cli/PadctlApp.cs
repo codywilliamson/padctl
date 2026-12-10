@@ -3,6 +3,7 @@ using Padctl.Features.Dump;
 using Padctl.Features.Export;
 using Padctl.Features.Info;
 using Padctl.Features.Listen;
+using Padctl.Features.Show;
 using Padctl.Protocol;
 using XenoAtom.CommandLine;
 
@@ -19,11 +20,13 @@ sealed class PadctlApp(string version)
         var seconds = 0;
         var passive = false;
         var yes = false;
+        var open = false;
         var files = new List<string>();
         var app = new CommandApp("padctl")
         {
             new CommandUsage("Usage: {NAME} <command> [options]"),
             "",
+            "  padctl show                     draw what each key does",
             "  padctl export > layout.json     save what the pad holds",
             "  padctl apply layout.json --yes  store an edited layout",
             "",
@@ -40,6 +43,13 @@ sealed class PadctlApp(string version)
                 new HelpOption(),
                 { "trace", "Print raw frames to stderr", _ => trace = true },
                 (ctx, _) => Run(ctx, () => new DumpCommand(ctx.Out, Trace(ctx, trace)).RunAsync(ct)),
+            },
+            new Command("show", "Draw what each key does. Reads the pad, or a layout file if one is given")
+            {
+                new HelpOption(),
+                { "open", "Open the drawing as a page in the browser", _ => open = true },
+                { "<file>?", "Layout file to draw instead of the pad", files },
+                (ctx, _) => Run(ctx, () => new ShowCommand(ctx.Out).RunAsync(new ShowOptions(files.FirstOrDefault(), open), ct)),
             },
             new Command("export", "Print the pad's layers as a layout file")
             {
