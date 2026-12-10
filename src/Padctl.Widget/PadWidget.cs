@@ -1,6 +1,8 @@
 using Microsoft.UI.Reactor;
 using Microsoft.UI.Reactor.Core;
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
 using Padctl.Device;
 using Padctl.Features.Show;
 using Padctl.Layouts;
@@ -88,7 +90,10 @@ sealed class PadWidget : Component
             },
             tray ?? (object)"no tray");
 
-        return Body(view, layer, setLayer, () => window?.Hide()).Padding(14);
+        // an element with no background lets the pointer fall through, so the whole surface is painted and marked draggable
+        return Border(Body(view, layer, setLayer, () => window?.Hide()).Padding(14))
+            .Set(surface => surface.Background ??= new SolidColorBrush(Colors.Transparent))
+            .Drag(true);
     }
 
     static Element Body(PadView? view, int layer, Action<int> setLayer, Action hide)
