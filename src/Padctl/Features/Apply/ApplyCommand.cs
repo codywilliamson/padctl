@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Padctl.Cli;
 using Padctl.Device;
 using Padctl.Layouts;
@@ -12,7 +11,7 @@ sealed class ApplyCommand(TextWriter output)
 {
     public async Task<ExitCode> RunAsync(ApplyOptions options, CancellationToken ct)
     {
-        var layout = Load(options.Path);
+        var layout = LayoutFile.Load(options.Path);
         using var link = PadLink.Open();
         await link.QueryAsync(PadCommand.CONNECT, [], ct);
         try
@@ -71,22 +70,5 @@ sealed class ApplyCommand(TextWriter output)
         }
 
         throw new PadException($"the pad holds something other than the layout in {after.Changes.Count} places", "run: padctl export");
-    }
-
-    static Layout Load(string path)
-    {
-        try
-        {
-            return JsonSerializer.Deserialize(File.ReadAllText(path), LayoutJson.Default.Layout)
-                ?? throw new PadException($"layout file '{path}' is empty", exitCode: ExitCode.Usage);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            throw new PadException($"can't read layout file '{path}': {e.Message}", "make one with: padctl export > layout.json", ExitCode.Usage);
-        }
-        catch (JsonException e)
-        {
-            throw new PadException($"layout file '{path}' is not valid: {e.Message}", exitCode: ExitCode.Usage);
-        }
     }
 }
