@@ -19,10 +19,10 @@ static class LayoutCodec
     public static KeySlot ToSlot(byte layer, byte key, LayoutKey entry)
     {
         var where = $"layer {layer} key {key}";
-        var kinds = (entry.Chord is null ? 0 : 1) + (entry.Text is null ? 0 : 1) + (entry.Raw is null ? 0 : 1);
+        var kinds = (entry.Chord is null ? 0 : 1) + (entry.Text is null ? 0 : 1) + (entry.Macro is null ? 0 : 1) + (entry.Raw is null ? 0 : 1);
         if (kinds > 1)
         {
-            throw Invalid($"{where} sets more than one of chord, text and raw");
+            throw Invalid($"{where} sets more than one of chord, text, macro and raw");
         }
 
         var name = entry.Name ?? "";
@@ -39,6 +39,16 @@ static class LayoutCodec
         if (entry.Text is { } text)
         {
             return new KeySlot(layer, key, TEXT_KEY, UNICODE_TEXT, ON_PRESS, name, Encoding.BigEndianUnicode.GetBytes(text));
+        }
+
+        if (entry.Macro is { } macro)
+        {
+            if (!MacroCodec.TryMode(macro.Mode, out var mode))
+            {
+                throw Invalid($"{where} macro mode '{macro.Mode}' is unknown", "use once, repeat or toggle");
+            }
+
+            return new KeySlot(layer, key, MacroCodec.MACRO_KEY, mode, ON_PRESS, name, MacroCodec.Encode(where, macro));
         }
 
         if (entry.Chord is { } chord)
@@ -81,6 +91,11 @@ static class LayoutCodec
             return new LayoutKey(name, Text: PadText.Decode(slot.Values));
         }
 
+        if (MacroCodec.TryDecode(slot) is { } decoded)
+        {
+            return new LayoutKey(name, Macro: decoded);
+        }
+
         return new LayoutKey(name, Raw: new RawKey(slot.Type, slot.SubType, slot.Trigger, Convert.ToHexStringLower(slot.Values)));
     }
 
@@ -92,6 +107,7 @@ static class LayoutCodec
         {
             { Chord: { } chord } => $"chord {string.Join('+', chord)}{label}",
             { Text: { } text } => $"text \"{text}\"{label}",
+            { Macro: { } steps } => $"macro {steps.Mode} ({steps.Steps.Count} steps){label}",
             { Raw: { } raw } => $"raw type {raw.Type} ({raw.Values.Length / 2} bytes){label}",
             _ => $"unassigned{label}",
         };

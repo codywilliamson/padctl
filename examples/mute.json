@@ -7,7 +7,7 @@
         { "name": "Mute in Teams", "chord": ["ctrl", "shift", "m"] },
         { "name": "Lock", "chord": ["win", "l"] },
         { "name": "Shrug", "text": "¯\\_(ツ)_/¯" },
-        {},
+        { "name": "Copy line", "macro": { "mode": "once", "steps": ["tap home", "down shift", "tap end", "up shift", "down ctrl", "tap c", "up ctrl"] } },
         {},
         {},
         {},

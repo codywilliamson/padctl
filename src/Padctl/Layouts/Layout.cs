@@ -7,8 +7,11 @@ sealed record Layout(List<LayoutLayer> Layers);
 
 sealed record LayoutLayer(string Name, List<LayoutKey> Keys);
 
-// at most one of chord, text or raw. none of them is an unassigned key
-sealed record LayoutKey(string? Name = null, List<string>? Chord = null, string? Text = null, RawKey? Raw = null);
+// at most one of chord, text, macro or raw. none of them is an unassigned key
+sealed record LayoutKey(string? Name = null, List<string>? Chord = null, string? Text = null, MacroKey? Macro = null, RawKey? Raw = null);
+
+// mode is once, repeat (while held) or toggle. steps are "down ctrl", "up ctrl" or "tap c", with an optional wait in ms
+sealed record MacroKey(string? Mode, List<string> Steps);
 
 // a key kind padctl doesn't model yet, kept byte for byte
 sealed record RawKey(byte Type, byte SubType, byte Trigger, string Values);
