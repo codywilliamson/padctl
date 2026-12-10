@@ -4,6 +4,10 @@ padctl programs a Vaydeer 9-key keypad from a JSON file, without the vendor's ap
 
 It is a single 2 MB Windows exe. It is not affiliated with Vaydeer.
 
+## Get it
+
+Download `padctl-<version>-win-x64.zip` from [Releases](https://github.com/codywilliamson/padctl/releases), unzip it, and run `padctl.exe` from a terminal. There is no installer and nothing else to set up. A `.sha256` file sits beside each zip.
+
 ## Program a key
 
 Plug the pad in and save what it holds now. Keep this file; it is also your backup.
