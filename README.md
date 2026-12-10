@@ -90,7 +90,7 @@ Exit codes: `0` success, `1` failed, `2` usage or a bad layout file, `3` keypad 
 
 ## What it has been tested on
 
-One device: the 9-key pad (USB `0483:5752`, product string "9-key Smart Keypad"), firmware 1.1.1, bootloader 0.2.1, on Windows 11. Export, dry run, writes and read-back are confirmed there for chords and macros, and a chord key has been confirmed by pressing it. Macro playback and text keys are stored correctly but have not been confirmed by a press yet.
+One device: the 9-key pad (USB `0483:5752`, product string "9-key Smart Keypad"), firmware 1.1.1, bootloader 0.2.1, on Windows 11. Export, dry run, writes and read-back are confirmed there, and a chord key and a `once` macro have each been confirmed by pressing them. Text keys and the `repeat` and `toggle` macro modes have not been confirmed by a press yet.
 
 The 1, 4 and 6-key pads share the vendor app and very likely the protocol, but nobody has run padctl against one. `padctl info` and `padctl export` only read, so they are a safe first test.
 
