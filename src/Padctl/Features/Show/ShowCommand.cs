@@ -2,7 +2,6 @@ using System.Diagnostics;
 using Padctl.Cli;
 using Padctl.Device;
 using Padctl.Layouts;
-using Padctl.Protocol;
 
 namespace Padctl.Features.Show;
 
@@ -15,7 +14,7 @@ sealed class ShowCommand(TextWriter output)
 
     public async Task<ExitCode> RunAsync(ShowOptions options, CancellationToken ct)
     {
-        var layout = options.Path is null ? await ReadPadAsync(ct) : LayoutFile.Load(options.Path);
+        var layout = options.Path is null ? (await PadReader.ReadSnapshotAsync(ct)).Layout : LayoutFile.Load(options.Path);
         if (!options.Open)
         {
             await output.WriteAsync(TextGrid.Render(layout));
@@ -27,20 +26,5 @@ sealed class ShowCommand(TextWriter output)
         using var browser = Process.Start(new ProcessStartInfo(card) { UseShellExecute = true });
         await output.WriteLineAsync($"opened {card}");
         return ExitCode.Success;
-    }
-
-    static async Task<Layout> ReadPadAsync(CancellationToken ct)
-    {
-        using var link = PadLink.Open();
-        await link.QueryAsync(PadCommand.CONNECT, [], ct);
-        try
-        {
-            var info = ProductInfo.Parse(await link.QueryAsync(PadCommand.PRODUCT_INFO, [], ct));
-            return PadReader.ToLayout(await PadReader.ReadAllAsync(link, info, ct));
-        }
-        finally
-        {
-            await link.RequestAsync(PadCommand.DISCONNECT, [], CancellationToken.None);
-        }
     }
 }
