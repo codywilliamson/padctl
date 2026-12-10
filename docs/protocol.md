@@ -81,7 +81,7 @@ Then send `0x62` with a packet number, layer, key, counting up from 0 and wrappi
 | 2 | Text | 0 UTF-16, 1 GBK, 2 handled by the vendor app | The encoded string |
 | 3 | Launcher | `FF` | 0 file, 1 folder, 2 URL, 3 app, then the path as UTF-16. The host app does the opening. |
 | 4 | Mouse | `FF` | Button, click count x2, interval x2 (unconfirmed) |
-| 5 | Macro | 0 once, 1 repeat while held, 2 toggle, 3 sequence | Records of key code, action, interval x2 (unconfirmed) |
+| 5 | Macro | 0 once, 1 repeat while held, 2 toggle, 3 sequence | Four-byte records: key code, 0 down or 1 up, then the wait after it in ms, low byte first. The vendor app allows 5 to 60000 ms and defaults to 50. Sub type 3 is unconfirmed. |
 | 6 | Layer switch | `FF` | 0 previous layer, 1 next layer (unconfirmed) |
 
 Trigger is 0 for on press. The app also defines 1 for held and 2 for on release.

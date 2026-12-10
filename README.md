@@ -24,7 +24,8 @@ A layer is a name and nine keys, in the pad's own key order. An empty object is 
         { "name": "Mute in Teams", "chord": ["ctrl", "shift", "m"] },
         { "name": "Lock", "chord": ["win", "l"] },
         { "name": "Shrug", "text": "¯\\_(ツ)_/¯" },
-        {}, {}, {}, {}, {}
+        { "name": "Copy line", "macro": { "mode": "once", "steps": ["tap home", "down shift", "tap end", "up shift", "down ctrl", "tap c", "up ctrl"] } },
+        {}, {}, {}, {}
       ]
     }
   ]
@@ -65,12 +66,13 @@ hint: names look like ctrl, shift, alt, win, a, 7, f5, enter
 |---|---|---|
 | `chord` | Keys pressed together | One to several names. A single name is a plain key. |
 | `text` | A string the pad types | Stored as UTF-16. How well non-ASCII types depends on the firmware and the host. |
-| `raw` | Any other key kind, byte for byte | What `export` emits for launcher, mouse, macro and layer-switch keys. Round-trips untouched. |
+| `macro` | Key presses and releases played in order | `mode` is `once`, `repeat` (while held) or `toggle`. Steps are `down <key>`, `up <key>` or `tap <key>`, each with an optional wait in ms after it (default 50, range 5 to 60000). |
+| `raw` | Any other key kind, byte for byte | What `export` emits for launcher, mouse and layer-switch keys. Round-trips untouched. |
 | `name` | A label, up to 16 characters | Stored on the pad. Optional. |
 
-A key sets at most one of `chord`, `text` and `raw`.
+A key sets at most one of `chord`, `text`, `macro` and `raw`.
 
-Chord names: `a`-`z`, `0`-`9`, `f1`-`f12`, `ctrl`, `shift`, `alt`, `win`, `rctrl`, `rshift`, `ralt`, `rwin`, `enter`, `esc`, `space`, `tab`, `backspace`, `delete`, `insert`, `home`, `end`, `pageup`, `pagedown`, `left`, `right`, `up`, `down`, `printscreen`, `pause`, `capslock`, `numlock`, `scrolllock`, `menu`, `num0`-`num9`, `num+`, `num-`, `num*`, `num/`, `num.`, `numenter`, and the punctuation keys `` ; = , - . / ` [ \ ] ' ``.
+Key names, for chords and macro steps: `a`-`z`, `0`-`9`, `f1`-`f12`, `ctrl`, `shift`, `alt`, `win`, `rctrl`, `rshift`, `ralt`, `rwin`, `enter`, `esc`, `space`, `tab`, `backspace`, `delete`, `insert`, `home`, `end`, `pageup`, `pagedown`, `left`, `right`, `up`, `down`, `printscreen`, `pause`, `capslock`, `numlock`, `scrolllock`, `menu`, `num0`-`num9`, `num+`, `num-`, `num*`, `num/`, `num.`, `numenter`, and the punctuation keys `` ; = , - . / ` [ \ ] ' ``.
 
 Launcher keys (open a file, folder, URL or app) are the one kind that does not travel. The pad only tells the vendor app which key was pressed, and the app opens the path, so they do nothing on a machine without that app.
 
@@ -88,7 +90,7 @@ Exit codes: `0` success, `1` failed, `2` usage or a bad layout file, `3` keypad 
 
 ## What it has been tested on
 
-One device: the 9-key pad (USB `0483:5752`, product string "9-key Smart Keypad"), firmware 1.1.1, bootloader 0.2.1, on Windows 11. Export, dry run, a write and the read-back are confirmed there.
+One device: the 9-key pad (USB `0483:5752`, product string "9-key Smart Keypad"), firmware 1.1.1, bootloader 0.2.1, on Windows 11. Export, dry run, writes and read-back are confirmed there for chords and macros, and a chord key has been confirmed by pressing it. Macro playback and text keys are stored correctly but have not been confirmed by a press yet.
 
 The 1, 4 and 6-key pads share the vendor app and very likely the protocol, but nobody has run padctl against one. `padctl info` and `padctl export` only read, so they are a safe first test.
 
