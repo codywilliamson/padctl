@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>padwidget</AssemblyName>
+    <RootNamespace>Padctl.Widget</RootNamespace>
+    <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
+    <UseWinUI>true</UseWinUI>
+    <!-- a plain exe, no msix and no developer mode -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <Platforms>x64</Platforms>
+    <PublishAot>true</PublishAot>
+    <!-- carries the windows app runtime, so the other machine needs nothing installed -->
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- sdk 10.0.401 defaults to the 10.0.12 packs, which carry GHSA-p3jp-9v83-76w9. RuntimeFrameworkVersion would also
+         repin the windows sdk reference, so only this pack moves. drop this once the sdk moves past it -->
+    <KnownILCompilerPack Update="@(KnownILCompilerPack)" ILCompilerPackVersion="10.0.16" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the pad protocol lives in the cli project. the widget only reads -->
+    <Compile Include="..\Padctl\Protocol\**\*.cs" LinkBase="Pad\Protocol" />
+    <Compile Include="..\Padctl\Device\**\*.cs" LinkBase="Pad\Device" />
+    <Compile Include="..\Padctl\Layouts\**\*.cs" LinkBase="Pad\Layouts" />
+    <Compile Include="..\Padctl\Cli\ExitCode.cs" LinkBase="Pad\Cli" />
+    <Compile Include="..\Padctl\Features\Show\KeyCard.cs" LinkBase="Pad\Show" />
+    <PackageReference Include="Microsoft.UI.Reactor" />
+  </ItemGroup>
+</Project>

@@ -26,9 +26,13 @@ jobs:
         run: |
           Compress-Archive -Path artifacts/publish/padctl.exe, LICENSE, README.md -DestinationPath "padctl-$env:GITHUB_REF_NAME-win-x64.zip"
           (Get-FileHash "padctl-$env:GITHUB_REF_NAME-win-x64.zip" -Algorithm SHA256).Hash.ToLower() + "  padctl-$env:GITHUB_REF_NAME-win-x64.zip" | Set-Content "padctl-$env:GITHUB_REF_NAME-win-x64.zip.sha256"
+          # the widget is a folder: the exe plus the windows app runtime it carries
+          Remove-Item artifacts/widget/*.pdb
+          Compress-Archive -Path artifacts/widget/* -DestinationPath "padwidget-$env:GITHUB_REF_NAME-win-x64.zip"
+          (Get-FileHash "padwidget-$env:GITHUB_REF_NAME-win-x64.zip" -Algorithm SHA256).Hash.ToLower() + "  padwidget-$env:GITHUB_REF_NAME-win-x64.zip" | Set-Content "padwidget-$env:GITHUB_REF_NAME-win-x64.zip.sha256"
 
       - name: release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME "padctl-$env:GITHUB_REF_NAME-win-x64.zip" "padctl-$env:GITHUB_REF_NAME-win-x64.zip.sha256" --generate-notes --verify-tag
+        run: gh release create $env:GITHUB_REF_NAME "padctl-$env:GITHUB_REF_NAME-win-x64.zip" "padctl-$env:GITHUB_REF_NAME-win-x64.zip.sha256" "padwidget-$env:GITHUB_REF_NAME-win-x64.zip" "padwidget-$env:GITHUB_REF_NAME-win-x64.zip.sha256" --generate-notes --verify-tag

@@ -7,7 +7,9 @@ using System.Diagnostics;
 const string SOLUTION = "padctl.slnx";
 const string CLI = "src/Padctl";
 const string UNIT_TESTS = "tests/Padctl.Tests";
+const string WIDGET = "src/Padctl.Widget";
 const string PUBLISH_DIR = "artifacts/publish";
+const string WIDGET_DIR = "artifacts/widget";
 const string CONFIGURATION = "Release";
 const int EXIT_USAGE = 2;
 
@@ -17,7 +19,11 @@ var EXE = Path.GetFullPath(Path.Combine(PUBLISH_DIR, "padctl.exe"));
 Step[] restore = [new("restore", "dotnet", ["restore", SOLUTION, "--locked-mode"])];
 Step[] build = [new("build", "dotnet", ["build", SOLUTION, "-c", CONFIGURATION, "--no-restore", "-nologo"])];
 Step[] test = [new("test", "dotnet", ["test", "--project", UNIT_TESTS, "-c", CONFIGURATION, "--no-build"])];
-Step[] publish = [new("publish", "dotnet", ["publish", CLI, "-c", CONFIGURATION, "-o", PUBLISH_DIR, "-nologo"])];
+Step[] publish =
+[
+    new("publish", "dotnet", ["publish", CLI, "-c", CONFIGURATION, "-o", PUBLISH_DIR, "-nologo"]),
+    new("publish widget", "dotnet", ["publish", WIDGET, "-c", CONFIGURATION, "-o", WIDGET_DIR, "-nologo"]),
+];
 
 // drives the native exe. none of these need a keypad plugged in
 Step[] e2e =

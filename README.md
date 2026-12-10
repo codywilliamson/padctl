@@ -99,6 +99,18 @@ The grid numbers keys left to right from the top left, the same order as the `ke
 
 Exit codes: `0` success, `1` failed, `2` usage or a bad layout file, `3` keypad not found, `4` the keypad refused or didn't answer.
 
+## See your keys on screen
+
+`padwidget.exe` is a small always-on-top window that draws the pad as a grid of keycaps, one per key, with its name and what it sends. It lives in the system tray.
+
+Download `padwidget-<version>-win-x64.zip` from [Releases](https://github.com/codywilliamson/padctl/releases), unzip the folder anywhere and run `padwidget.exe`. The folder carries the Windows App Runtime, so there is nothing to install.
+
+- Click the tray icon to show or hide the window. It reads the pad again each time it is shown.
+- Drag the window by its background. It remembers where you left it.
+- Right-click the tray icon to read the pad again or quit.
+
+It only reads the pad. With no pad plugged in it says so, and reads again the next time you show it. It is built on [Microsoft.UI.Reactor](https://github.com/microsoft/microsoft-ui-reactor), which is an experimental preview.
+
 ## What it has been tested on
 
 One device: the 9-key pad (USB `0483:5752`, product string "9-key Smart Keypad"), firmware 1.1.1, bootloader 0.2.1, on Windows 11. Export, dry run, writes and read-back are confirmed there, and a chord key and a `once` macro have each been confirmed by pressing them. Text keys and the `repeat` and `toggle` macro modes have not been confirmed by a press yet.
@@ -115,7 +127,7 @@ You need the .NET 10 SDK and the Visual Studio C++ build tools, which NativeAOT 
 dotnet build.cs ci
 ```
 
-That restores, builds, runs the unit tests, publishes `artifacts/publish/padctl.exe` and runs the end-to-end checks against that exe. None of it needs a pad plugged in.
+That restores, builds, runs the unit tests, publishes `artifacts/publish/padctl.exe` and the widget into `artifacts/widget`, and runs the end-to-end checks against that exe. None of it needs a pad plugged in.
 
 The wire format is written up in [docs/protocol.md](docs/protocol.md).
 

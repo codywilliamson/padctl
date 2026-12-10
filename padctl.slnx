@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Padctl/Padctl.csproj" />
+    <Project Path="src/Padctl.Widget/Padctl.Widget.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Padctl.Tests/Padctl.Tests.csproj" />
