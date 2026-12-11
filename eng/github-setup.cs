@@ -1,3 +1,5 @@
+#:property RestorePackagesWithLockFile=false
+
 #!/usr/bin/env dotnet
 #:property InvariantGlobalization=true
 
