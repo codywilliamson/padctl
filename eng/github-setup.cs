@@ -1,6 +1,5 @@
-#:property RestorePackagesWithLockFile=false
-
 #!/usr/bin/env dotnet
+#:property RestorePackagesWithLockFile=false
 #:property InvariantGlobalization=true
 
 // configures the github repo through the gh cli. safe to run again.
