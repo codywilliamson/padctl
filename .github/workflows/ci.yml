@@ -2,11 +2,10 @@ name: ci
 
 on:
   push:
-    branches: [main]
   pull_request:
 
 permissions:
-  contents: read
+  contents: read # read-only token, no job elevates
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -14,23 +13,35 @@ concurrency:
 
 jobs:
   test:
-    # the pad's hid interfaces are reached through win32, so the tool and its tests are windows only
-    runs-on: windows-latest
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # the pad is reached through win32 hid calls
+        os: [windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
           cache: true
           cache-dependency-path: '**/packages.lock.json'
 
-      # restore (locked), build, unit tests, native publish, then e2e against the published exe
       - name: ci
         run: dotnet build.cs ci
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: padctl-win-x64
-          path: artifacts/publish/padctl.exe
-          if-no-files-found: error
+  # one stable check name for branch rules, whatever the matrix grows into
+  ci:
+    name: ci
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: require green matrix
+        env:
+          RESULT: ${{ needs.test.result }}
+        run: test "$RESULT" = "success"
