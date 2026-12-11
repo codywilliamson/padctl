@@ -1,0 +1,30 @@
+# Security policy
+
+## Reporting a vulnerability
+
+Please do not open a public issue. Use GitHub private vulnerability reporting instead:
+
+https://github.com/codywilliamson/padctl/security/advisories/new
+
+Fixes ship in a patch release and the advisory credits you unless you ask otherwise.
+
+Only the latest release gets security fixes.
+
+## Verifying a download
+
+Release archives carry build provenance (a signed GitHub attestation) and a `.sha256` file next to each one. Check both before you run a binary you downloaded:
+
+```powershell
+(Get-FileHash padctl-<version>-win-x64.zip -Algorithm SHA256).Hash
+Get-Content padctl-<version>-win-x64.zip.sha256
+gh attestation verify padctl-<version>-win-x64.zip --repo codywilliamson/padctl
+```
+
+The first two lines must show the same hash. The same goes for `padwidget-<version>-win-x64.zip`. `gh attestation verify` proves the archive was built by this repo's `publish` workflow from a tagged commit. A mismatch on either check means do not run it, and please report it.
+
+## How the repo defends itself
+
+- Workflows run with read-only tokens and elevate per job.
+- Every GitHub Action is pinned to a full commit SHA. Dependabot proposes updates.
+- CodeQL, dependency review and OpenSSF Scorecard run on GitHub Actions.
+- Secret scanning, push protection and Dependabot alerts are on. `dotnet run eng/github-setup.cs` sets them up.
