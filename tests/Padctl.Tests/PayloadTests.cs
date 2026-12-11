@@ -1,4 +1,5 @@
 using Padctl.Protocol;
+using Padctl.Shared;
 
 namespace Padctl.Tests;
 
@@ -15,7 +16,7 @@ public class PayloadTests
 
     [Test]
     public async Task Rejects_a_short_product_info() =>
-        await Assert.That(() => ProductInfo.Parse(new byte[4])).Throws<PadException>();
+        await Assert.That(() => ProductInfo.Parse(new byte[4])).Throws<PadctlException>();
 
     [Test]
     public async Task Decodes_a_captured_key_name()

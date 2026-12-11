@@ -1,5 +1,5 @@
 using System.Text;
-using Padctl.Cli;
+using Padctl.Shared;
 using Padctl.Protocol;
 
 namespace Padctl.Layouts;
@@ -45,7 +45,7 @@ static class LayoutCodec
         {
             if (!MacroCodec.TryMode(macro.Mode, out var mode))
             {
-                throw Invalid($"{where} macro mode '{macro.Mode}' is unknown", "use once, repeat or toggle");
+                throw Invalid($"{where} macro mode '{macro.Mode}' is unknown", "fix: use once, repeat or toggle");
             }
 
             return new KeySlot(layer, key, MacroCodec.MACRO_KEY, mode, ON_PRESS, name, MacroCodec.Encode(where, macro));
@@ -63,7 +63,7 @@ static class LayoutCodec
             {
                 if (!KeyNames.TryCode(chord[i], out codes[i]))
                 {
-                    throw Invalid($"{where} has unknown key '{chord[i]}'", "names look like ctrl, shift, alt, win, a, 7, f5, enter");
+                    throw Invalid($"{where} has unknown key '{chord[i]}'", "fix: names look like ctrl, shift, alt, win, a, 7, f5, enter");
                 }
             }
 
@@ -141,5 +141,5 @@ static class LayoutCodec
         }
     }
 
-    static PadException Invalid(string message, string? hint = null) => new(message, hint, ExitCode.Usage);
+    static PadctlException Invalid(string message, string? hint = null) => PadctlException.Usage(message, hint);
 }

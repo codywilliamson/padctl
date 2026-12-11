@@ -1,20 +1,21 @@
-using System.Reflection;
 using System.Text;
 using Padctl.Cli;
+using Padctl.Device;
 
+// redirected output on windows otherwise falls back to the oem code page
 Console.OutputEncoding = new UTF8Encoding(false);
-using var cts = new CancellationTokenSource();
+
+// first ctrl+c cancels and lets the current step finish; the second one kills the process
+using var cancel = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) =>
 {
-    // second ctrl+c: let it die
-    if (cts.IsCancellationRequested)
+    if (cancel.IsCancellationRequested)
     {
         return;
     }
 
     e.Cancel = true;
-    cts.Cancel();
+    cancel.Cancel();
 };
 
-var version = typeof(PadctlApp).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
-return (int)await new PadctlApp(version).RunAsync(args, cts.Token);
+return (int)await new PadctlApp(CliEnvironment.FromProcess(), cancel.Token, new HidPadPort()).RunAsync(args);

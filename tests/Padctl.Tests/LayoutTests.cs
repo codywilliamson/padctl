@@ -1,5 +1,6 @@
 using Padctl.Layouts;
 using Padctl.Protocol;
+using Padctl.Shared;
 
 namespace Padctl.Tests;
 
@@ -54,15 +55,15 @@ public class LayoutTests
     [Test]
     public async Task An_unknown_key_name_is_named_in_the_error() =>
         await Assert.That(() => LayoutCodec.ToSlot(0, 2, new LayoutKey(Chord: ["ctrl", "hyper"])))
-            .Throws<PadException>().WithMessageContaining("'hyper'");
+            .Throws<PadctlException>().WithMessageContaining("'hyper'");
 
     [Test]
     public async Task Two_kinds_on_one_key_are_refused() =>
-        await Assert.That(() => LayoutCodec.ToSlot(0, 2, new LayoutKey(Chord: ["a"], Text: "a"))).Throws<PadException>();
+        await Assert.That(() => LayoutCodec.ToSlot(0, 2, new LayoutKey(Chord: ["a"], Text: "a"))).Throws<PadctlException>();
 
     [Test]
     public async Task A_long_name_is_refused() =>
-        await Assert.That(() => LayoutCodec.ToSlot(0, 2, new LayoutKey(new string('x', 17)))).Throws<PadException>();
+        await Assert.That(() => LayoutCodec.ToSlot(0, 2, new LayoutKey(new string('x', 17)))).Throws<PadctlException>();
 
     [Test]
     public async Task A_short_key_is_a_head_one_value_packet_and_an_end()

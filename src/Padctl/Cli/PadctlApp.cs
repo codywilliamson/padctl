@@ -1,99 +1,267 @@
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using Padctl.Device;
 using Padctl.Features.Apply;
+using Padctl.Features.Doctor;
 using Padctl.Features.Dump;
 using Padctl.Features.Export;
 using Padctl.Features.Info;
 using Padctl.Features.Listen;
 using Padctl.Features.Show;
-using Padctl.Protocol;
+using Padctl.Shared;
+using Padctl.Shared.Json;
+using Padctl.Shared.Output;
 using XenoAtom.CommandLine;
 
 namespace Padctl.Cli;
 
-sealed class PadctlApp(string version)
+// one option or positional, added through the matching Command.Add overload
+sealed record Opt(string Prototype, string Description, Action<string?>? OnValue = null, List<string>? Values = null)
 {
-    // the parser reports bad args as 1, our "failed". an action that ran marks itself so its own exit code stands
-    bool _ran;
+    public Opt(string prototype, string description, List<string> values) : this(prototype, description, null, values) { }
 
-    public async Task<ExitCode> RunAsync(string[] args, CancellationToken ct)
+    public void AddTo(Command command)
     {
-        var trace = false;
-        var seconds = 0;
-        var passive = false;
-        var yes = false;
-        var open = false;
-        var files = new List<string>();
-        var app = new CommandApp("padctl")
+        if (Values is not null)
+        {
+            command.Add(Prototype, Description, Values);
+        }
+        else
+        {
+            command.Add(Prototype, Description, OnValue!);
+        }
+    }
+}
+
+// options every command accepts
+sealed class CommonArgs
+{
+    public bool Plain { get; set; }
+
+    public bool Json { get; set; }
+
+    public bool Agent { get; set; }
+
+    public bool Verbose { get; set; }
+}
+
+// pads is where the keypad comes from: usb hid in the exe, a fake in the tests
+sealed class PadctlApp(CliEnvironment env, CancellationToken ct, IPadPort pads)
+{
+    const string BLANK_LINE = "";
+    ExitCode? _result;
+
+    public async Task<ExitCode> RunAsync(string[] args)
+    {
+        var app = new CommandApp(AppInfo.NAME)
         {
             new CommandUsage("Usage: {NAME} <command> [options]"),
-            "",
-            "  padctl show                     draw what each key does",
-            "  padctl export > layout.json     save what the pad holds",
-            "  padctl apply layout.json --yes  store an edited layout",
-            "",
+            BLANK_LINE,
+            "Program a Vaydeer 9-key keypad from a layout file, without the vendor app.",
+            BLANK_LINE,
             new HelpOption(),
-            new VersionOption(version),
-            new Command("info", "Show keypad model, firmware and layers")
-            {
-                new HelpOption(),
-                { "trace", "Print raw frames to stderr", _ => trace = true },
-                (ctx, _) => Run(ctx, () => new InfoCommand(ctx.Out, Trace(ctx, trace)).RunAsync(ct)),
-            },
-            new Command("dump", "Read every key on every layer")
-            {
-                new HelpOption(),
-                { "trace", "Print raw frames to stderr", _ => trace = true },
-                (ctx, _) => Run(ctx, () => new DumpCommand(ctx.Out, Trace(ctx, trace)).RunAsync(ct)),
-            },
-            new Command("show", "Draw what each key does. Reads the pad, or a layout file if one is given")
-            {
-                new HelpOption(),
-                { "open", "Open the drawing as a page in the browser", _ => open = true },
-                { "<file>?", "Layout file to draw instead of the pad", files },
-                (ctx, _) => Run(ctx, () => new ShowCommand(ctx.Out).RunAsync(new ShowOptions(files.FirstOrDefault(), open), ct)),
-            },
-            new Command("export", "Print the pad's layers as a layout file")
-            {
-                new HelpOption(),
-                (ctx, _) => Run(ctx, () => new ExportCommand(ctx.Out).RunAsync(ct)),
-            },
-            new Command("apply", "Store a layout file on the pad. A dry run unless --yes is passed")
-            {
-                new HelpOption(),
-                { "yes", "Write the changes", _ => yes = true },
-                { "<file>", "Layout file from padctl export", files },
-                (ctx, _) => Run(ctx, () => new ApplyCommand(ctx.Out).RunAsync(new ApplyOptions(files[0], yes), ct)),
-            },
-            new Command("listen", "Print key events as the keypad sends them")
-            {
-                new HelpOption(),
-                { "seconds=", "Stop after {N} seconds (default: until ctrl+c)", (int v) => seconds = v },
-                { "passive", "Don't send the connect command first", _ => passive = true },
-                (ctx, _) => Run(ctx, () => new ListenCommand(ctx.Out, TimeProvider.System).RunAsync(new ListenOptions(seconds, passive), ct)),
-            },
+            new VersionOption($"{env.Version} ({RuntimeInformation.RuntimeIdentifier})"),
+            BLANK_LINE,
+            Show(),
+            Export(),
+            Apply(),
+            Info(),
+            Dump(),
+            Listen(),
+            Doctor(),
+            Skill(),
         };
+        app.Add(Help(app));
+        app.Add(BLANK_LINE);
+        foreach (var line in HelpText.RootExamples)
+        {
+            app.Add(line);
+        }
 
-        var exitCode = (ExitCode)await app.RunAsync(args);
-        return exitCode != ExitCode.Success && !_ran ? ExitCode.Usage : exitCode;
+        var parserExit = await app.RunAsync(args);
+        // the parser reports bad args as 1, which is our "failed"; commands always set _result
+        return _result ?? (parserExit == 0 ? ExitCode.Success : ExitCode.Usage);
     }
 
-    static TextWriter? Trace(CommandRunContext ctx, bool trace) => trace ? ctx.Error : null;
+    Command Info() => Define("info", "Show key count, firmware and layers",
+        [],
+        (run, token) => new InfoCommand(run, pads).RunAsync(new InfoOptions(), token),
+        json: true);
 
-    async ValueTask<int> Run(CommandRunContext ctx, Func<Task<ExitCode>> action)
+    Command Show()
     {
-        _ran = true;
+        var file = new List<string>();
+        var open = false;
+        return Define("show", "Draw what each key does",
+            [
+                new Opt("<file>?", "Layout file to draw instead of the pad", file),
+                new Opt("open", "Also open the drawing as a page in the browser", _ => open = true),
+            ],
+            (run, token) => new ShowCommand(run, pads).RunAsync(new ShowOptions(file.FirstOrDefault(), open), token),
+            json: true);
+    }
+
+    Command Export() => Define("export", "Print the pad's layers as a layout file",
+        [],
+        (run, token) => new ExportCommand(run, pads).RunAsync(new ExportOptions(), token),
+        json: true);
+
+    Command Apply()
+    {
+        var file = new List<string>();
+        var yes = false;
+        return Define("apply", "Store a layout file on the pad, a dry run by default",
+            [
+                new Opt("<file>", "Layout file from padctl export", file),
+                new Opt("yes", "Write the changes, then read them back and verify", _ => yes = true),
+            ],
+            (run, token) => new ApplyCommand(run, pads).RunAsync(new ApplyOptions(file[0], yes), token),
+            json: true);
+    }
+
+    Command Dump() => Define("dump", "Read every key as raw type and value bytes",
+        [],
+        (run, token) => new DumpCommand(run, pads).RunAsync(new DumpOptions(), token),
+        json: true);
+
+    Command Listen()
+    {
+        string? seconds = null;
+        var passive = false;
+        return Define("listen", "Print key events as the pad sends them",
+            [
+                new Opt("seconds=", "Stop after {N} seconds (default: until ctrl+c)", v => seconds = v),
+                new Opt("passive", "Don't send the connect command first", _ => passive = true),
+            ],
+            (run, token) => new ListenCommand(run, pads).RunAsync(new ListenOptions(ParseSeconds(seconds), passive), token),
+            json: true);
+    }
+
+    Command Doctor() => Define("doctor", "Check that the pad is plugged in and answering",
+        [],
+        (run, token) => new DoctorCommand(run, pads).RunAsync(new DoctorOptions(), token),
+        json: true);
+
+    Command Skill() => Define("skill", "Print the agent skill (SKILL.md) to stdout",
+        [],
+        (_, token) => new SkillCommand().RunAsync(new SkillOptions(), token));
+    // long help: examples first, then the command's own --help
+    Command Help(CommandApp app)
+    {
+        var target = new List<string>();
+        return new Command("help", "Long help for a command, same as <command> --help")
+        {
+            new HelpOption(),
+            { "<command>?", "Command name", target },
+            (ctx, _) =>
+            {
+                _result = ExitCode.Success;
+                if (target.Count == 0)
+                {
+                    app.ShowHelp(ctx.RunConfig);
+                    return ValueTask.FromResult((int)_result);
+                }
+
+                var command = app.OfType<Command>().FirstOrDefault(c => c.Name == target[0]);
+                if (command is null)
+                {
+                    ctx.Error.WriteLine($"{AppInfo.NAME} help: unknown command '{target[0]}'");
+                    ctx.Error.WriteLine($"  try: {AppInfo.NAME} --help");
+                    _result = ExitCode.Usage;
+                    return ValueTask.FromResult((int)_result);
+                }
+
+                command.ShowHelp(ctx.RunConfig);
+                return ValueTask.FromResult((int)_result);
+            },
+        };
+    }
+
+    Command Define(string name, string description, IEnumerable<Opt> options, Func<RunContext, CancellationToken, Task<ExitCode>> action, bool json = false)
+    {
+        var common = new CommonArgs();
+        var command = new Command(name, description) { new HelpOption() };
+        foreach (var option in options)
+        {
+            option.AddTo(command);
+        }
+
+        if (json)
+        {
+            new Opt("json", "JSON on stdout, one object per line", _ => common.Json = true).AddTo(command);
+        }
+
+        new Opt("agent", "Agent output: plain, never prompts, summary line on stderr", _ => common.Agent = true).AddTo(command);
+        new Opt("plain", "Plain output even on a terminal", _ => common.Plain = true).AddTo(command);
+        new Opt("verbose", "Show every frame sent to and from the pad on stderr", _ => common.Verbose = true).AddTo(command);
+        foreach (var line in HelpText.CommandHelp(name))
+        {
+            command.Add(line);
+        }
+
+        command.Add(async (_, _) =>
+        {
+            _result = await Execute(name, common, action);
+            return (int)_result;
+        });
+        return command;
+    }
+
+    // the single error boundary: expected failures print message plus hint, a stack trace means a bug
+    async Task<ExitCode> Execute(string name, CommonArgs common, Func<RunContext, CancellationToken, Task<ExitCode>> action)
+    {
+        var mode = OutputModes.Detect(common.Json, common.Plain, common.Agent, env);
+        var reporter = OutputModes.Create(mode, common.Verbose, env);
+        var run = new RunContext(name, env, mode, reporter);
         try
         {
-            return (int)await action();
+            var exitCode = await action(run, ct);
+            WriteAgentFooter(run);
+            return exitCode;
         }
-        catch (PadException e)
+        catch (PadctlException e)
         {
-            await ctx.Error.WriteLineAsync($"padctl: {e.Message}");
-            if (e.Hint is not null)
-            {
-                await ctx.Error.WriteLineAsync($"hint: {e.Hint}");
-            }
-
-            return (int)e.ExitCode;
+            WriteError(mode, reporter, e.Message, e.Hint, e.ExitCode);
+            return e.ExitCode;
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            WriteError(mode, reporter, "cancelled", null, ExitCode.Aborted);
+            return ExitCode.Aborted;
+        }
+    }
+
+    // one line an agent can read last: `stats: 1234 files, 56.7 MB, 12ms`
+    static void WriteAgentFooter(RunContext run)
+    {
+        if (run.Mode == OutputMode.Agent && run.Summary is { } summary)
+        {
+            Console.Error.WriteLine($"{run.Command}: {summary}, {Durations.Format(run.Elapsed)}");
+        }
+    }
+
+    static void WriteError(OutputMode mode, IReporter reporter, string message, string? hint, ExitCode exitCode)
+    {
+        if (mode == OutputMode.Json)
+        {
+            Console.Error.WriteLine(JsonSerializer.Serialize(new ErrorLine(message, hint, (int)exitCode), PadctlJson.Readable.ErrorLine));
+            return;
+        }
+
+        reporter.Error($"{AppInfo.NAME}: {message}", hint);
+    }
+
+    static int ParseSeconds(string? text)
+    {
+        if (text is null)
+        {
+            return 0;
+        }
+
+        if (!int.TryParse(text, out var seconds) || seconds < 0)
+        {
+            throw PadctlException.Usage($"invalid seconds '{text}'", $"try: {AppInfo.NAME} listen --seconds 5");
+        }
+        return seconds;
     }
 }

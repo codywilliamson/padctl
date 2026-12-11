@@ -1,12 +1,18 @@
-using Padctl.Cli;
 using Padctl.Device;
 using Padctl.Protocol;
+using Padctl.Shared;
+using Padctl.Shared.Json;
+using Padctl.Shared.Output;
 
 namespace Padctl.Features.Listen;
 
+// seconds 0 listens until ctrl+c. passive skips the connect command
 sealed record ListenOptions(int Seconds, bool Passive);
 
-sealed class ListenCommand(TextWriter output, TimeProvider clock)
+// layer, key and kind are missing when the report was not a key event. raw is the whole report as hex
+sealed record ListenEvent(double Ms, int? Layer, int? Key, int? Kind, string Raw);
+
+sealed class ListenCommand(RunContext run, IPadPort pads)
 {
     public async Task<ExitCode> RunAsync(ListenOptions options, CancellationToken ct)
     {
@@ -16,15 +22,15 @@ sealed class ListenCommand(TextWriter output, TimeProvider clock)
             stop.CancelAfter(TimeSpan.FromSeconds(options.Seconds));
         }
 
-        using var link = PadLink.Open();
-        using var events = PadLink.OpenChannel(PadLink.EVENT_USAGE);
+        using var link = PadLink.Open(pads, run.Reporter.Trace);
+        using var events = pads.Open(PadLink.EVENT_USAGE);
         if (!options.Passive)
         {
             await link.QueryAsync(PadCommand.CONNECT, [], ct);
         }
 
-        await output.WriteLineAsync(options.Passive ? "listening (passive)" : "listening (connected)");
-        await output.FlushAsync(ct);
+        run.Reporter.Info(options.Passive ? "listening (passive)" : "listening (connected)");
+        var clock = run.Env.Clock;
         var started = clock.GetTimestamp();
         var report = new byte[events.InputLength];
         var count = 0;
@@ -33,12 +39,7 @@ sealed class ListenCommand(TextWriter output, TimeProvider clock)
             while (true)
             {
                 await events.ReadAsync(report, stop.Token);
-                var elapsed = clock.GetElapsedTime(started).TotalMilliseconds;
-                var decoded = PadEvent.TryParse(report, out var padEvent)
-                    ? $"layer {padEvent.Layer} key {padEvent.Key} kind {padEvent.Kind}"
-                    : "undecoded";
-                await output.WriteLineAsync($"{elapsed,9:0.0}ms  {decoded}  raw {Convert.ToHexStringLower(report)}");
-                await output.FlushAsync(ct);
+                Write(ToEvent(clock.GetElapsedTime(started).TotalMilliseconds, report));
                 count++;
             }
         }
@@ -54,7 +55,37 @@ sealed class ListenCommand(TextWriter output, TimeProvider clock)
             }
         }
 
-        await output.WriteLineAsync($"{count} events");
+        if (run.Mode != OutputMode.Json)
+        {
+            Console.Out.WriteLine($"events {count}");
+        }
+
+        run.Summary = Durations.Plural(count, "event");
         return ExitCode.Success;
+    }
+
+    static ListenEvent ToEvent(double ms, byte[] report)
+    {
+        var raw = Convert.ToHexStringLower(report);
+        var rounded = Math.Round(ms, 1);
+        return PadEvent.TryParse(report, out var padEvent)
+            ? new ListenEvent(rounded, padEvent.Layer, padEvent.Key, padEvent.Kind, raw)
+            : new ListenEvent(rounded, null, null, null, raw);
+    }
+
+    // flushed per event so a pipe sees each key as it happens
+    void Write(ListenEvent e)
+    {
+        if (run.Mode == OutputMode.Json)
+        {
+            ResultOutput.Json(e, PadctlJson.Readable.ListenEvent);
+        }
+        else
+        {
+            var decoded = e.Layer is null ? "undecoded" : $"layer {e.Layer} key {e.Key} kind {e.Kind}";
+            Console.Out.WriteLine(FormattableString.Invariant($"event {e.Ms:0.0} {decoded} raw {e.Raw}"));
+        }
+
+        Console.Out.Flush();
     }
 }

@@ -1,3 +1,5 @@
+using Padctl.Shared;
+
 namespace Padctl.Protocol;
 
 sealed record ProductInfo(
@@ -16,7 +18,7 @@ sealed record ProductInfo(
     {
         if (payload.Length < PAYLOAD_LENGTH)
         {
-            throw new PadException($"product info is {payload.Length} bytes, expected {PAYLOAD_LENGTH}");
+            throw PadctlException.Device($"product info is {payload.Length} bytes, expected {PAYLOAD_LENGTH}");
         }
 
         return new ProductInfo(

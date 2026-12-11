@@ -1,5 +1,5 @@
 using System.Buffers.Binary;
-using Padctl.Cli;
+using Padctl.Shared;
 using Padctl.Protocol;
 
 namespace Padctl.Layouts;
@@ -14,7 +14,7 @@ static class MacroCodec
     const int RECORD_LENGTH = 4;
     const byte KEY_DOWN = 0;
     const byte KEY_UP = 1;
-    const string HINT = "steps look like \"down ctrl\", \"tap c\", \"up ctrl\" or \"tap enter 200\"";
+    const string HINT = "fix: steps look like \"down ctrl\", \"tap c\", \"up ctrl\" or \"tap enter 200\"";
 
     // index is the sub type the pad stores
     static readonly string[] Modes = ["once", "repeat", "toggle"];
@@ -104,5 +104,5 @@ static class MacroCodec
         values.Add((byte)(wait >> 8));
     }
 
-    static PadException Invalid(string message) => new(message, HINT, ExitCode.Usage);
+    static PadctlException Invalid(string message) => PadctlException.Usage(message, HINT);
 }

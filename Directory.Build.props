@@ -1,6 +1,7 @@
 <Project>
   <PropertyGroup>
     <Version>0.2.1</Version>
+    <!-- the pad is reached through win32 hid calls, so this only builds for windows -->
     <TargetFramework>net10.0-windows</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
@@ -12,8 +13,14 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-    <RestorePackagesWithLockFile Condition="'$(MSBuildProjectName)' == 'Padctl'">false</RestorePackagesWithLockFile>
     <Deterministic>true</Deterministic>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Authors>Cody Williamson</Authors>
+    <Copyright>Copyright (c) Cody Williamson</Copyright>
+  </PropertyGroup>
+  <!-- the sdk ships ILCompiler, so an advisory on it is fixed by updating the sdk, not a package.
+       locally that stays a warning so a fresh clone restores; ci (CI=true) still fails on it -->
+  <PropertyGroup Condition="'$(CI)' != 'true'">
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
   </PropertyGroup>
 </Project>

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Padctl.Features.Apply;
 using Padctl.Layouts;
 using Padctl.Protocol;
+using Padctl.Shared;
 
 namespace Padctl.Tests;
 
@@ -26,7 +27,7 @@ public class ExampleLayoutTests
     {
         var layout = new Layout([new LayoutLayer("Layer1", [new LayoutKey()])]);
 
-        await Assert.That(() => ApplyPlan.Build(layout, NineKeyPad, [])).Throws<PadException>().WithMessageContaining("1 keys");
+        await Assert.That(() => ApplyPlan.Build(layout, NineKeyPad, [])).Throws<PadctlException>().WithMessageContaining("1 keys");
     }
 
     [Test]
@@ -35,6 +36,6 @@ public class ExampleLayoutTests
         var keys = Enumerable.Repeat(new LayoutKey(), 9).ToList();
         var layout = new Layout([.. Enumerable.Repeat(new LayoutLayer("L", keys), 7)]);
 
-        await Assert.That(() => ApplyPlan.Build(layout, NineKeyPad, [])).Throws<PadException>();
+        await Assert.That(() => ApplyPlan.Build(layout, NineKeyPad, [])).Throws<PadctlException>();
     }
 }

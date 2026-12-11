@@ -1,11 +1,10 @@
 using System.Runtime.InteropServices;
-using Padctl.Cli;
-using Padctl.Protocol;
+using Padctl.Shared;
 
 namespace Padctl.Device;
 
 // one open hid interface. every read and write is exactly one report
-sealed class HidChannel(FileStream stream, HidInterface description) : IDisposable
+sealed class HidChannel(FileStream stream, HidInterface description) : IPadChannel
 {
     const int UNBUFFERED = 0;
 
@@ -23,10 +22,9 @@ sealed class HidChannel(FileStream stream, HidInterface description) : IDisposab
         {
             var error = Marshal.GetLastPInvokeError();
             handle.Dispose();
-            throw new PadException(
+            throw PadctlException.Device(
                 $"can't open the keypad interface (win32 error {error})",
-                "close the Vaydeer app if it's running, then try again",
-                ExitCode.DeviceError);
+                "fix: close the Vaydeer app if it's running, then try again");
         }
 
         var fileAccess = writable ? FileAccess.ReadWrite : FileAccess.Read;

@@ -33,7 +33,7 @@ public class ShowTests
     [Test]
     public async Task Nine_keys_draw_as_three_rows_of_equal_width()
     {
-        var lines = TextGrid.Render(Pad).Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.TrimEnd('\r')).ToList();
+        var lines = TextGrid.Lines(Pad);
 
         // layer heading, top rule, then 3 rows of 3 lines with a rule after each
         await Assert.That(lines.Count).IsEqualTo(14);

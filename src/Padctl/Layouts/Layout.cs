@@ -23,4 +23,13 @@ sealed record RawKey(byte Type, byte SubType, byte Trigger, string Values);
     AllowTrailingCommas = true,
     WriteIndented = true)]
 [JsonSerializable(typeof(Layout))]
-sealed partial class LayoutJson : JsonSerializerContext;
+sealed partial class LayoutJson : JsonSerializerContext
+{
+    // the same file on one line, for --json. a context built from options ignores the attribute above
+    public static LayoutJson Compact { get; } = new(new JsonSerializerOptions
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    });
+}

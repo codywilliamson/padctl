@@ -25,7 +25,8 @@
     <Compile Include="..\Padctl\Protocol\**\*.cs" LinkBase="Pad\Protocol" />
     <Compile Include="..\Padctl\Device\**\*.cs" LinkBase="Pad\Device" />
     <Compile Include="..\Padctl\Layouts\**\*.cs" LinkBase="Pad\Layouts" />
-    <Compile Include="..\Padctl\Cli\ExitCode.cs" LinkBase="Pad\Cli" />
+    <Compile Include="..\Padctl\Shared\ExitCode.cs" LinkBase="Pad\Shared" />
+    <Compile Include="..\Padctl\Shared\PadctlException.cs" LinkBase="Pad\Shared" />
     <Compile Include="..\Padctl\Features\Show\KeyCard.cs" LinkBase="Pad\Show" />
     <PackageReference Include="Microsoft.UI.Reactor" />
   </ItemGroup>

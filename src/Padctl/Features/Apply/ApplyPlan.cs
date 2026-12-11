@@ -1,4 +1,4 @@
-using Padctl.Cli;
+using Padctl.Shared;
 using Padctl.Device;
 using Padctl.Layouts;
 using Padctl.Protocol;
@@ -14,7 +14,7 @@ sealed record ApplyPlan(List<PlannedLayer> Layers, List<string> Changes)
     {
         if (layout.Layers is not { Count: > 0 } || layout.Layers.Count > info.MaxLayers)
         {
-            throw new PadException($"layout has {layout.Layers?.Count ?? 0} layers, the pad takes 1 to {info.MaxLayers}", exitCode: ExitCode.Usage);
+            throw PadctlException.Usage($"layout has {layout.Layers?.Count ?? 0} layers, the pad takes 1 to {info.MaxLayers}");
         }
 
         var planned = new List<PlannedLayer>();
@@ -29,12 +29,12 @@ sealed record ApplyPlan(List<PlannedLayer> Layers, List<string> Changes)
             var wanted = layout.Layers[layer];
             if (wanted.Keys is null || wanted.Keys.Count != info.KeyCount)
             {
-                throw new PadException($"layer {layer} has {wanted.Keys?.Count ?? 0} keys, the pad has {info.KeyCount}", exitCode: ExitCode.Usage);
+                throw PadctlException.Usage($"layer {layer} has {wanted.Keys?.Count ?? 0} keys, the pad has {info.KeyCount}");
             }
 
             if (wanted.Name is null || wanted.Name.Length > LayoutCodec.MAX_NAME_LENGTH)
             {
-                throw new PadException($"layer {layer} needs a name of at most {LayoutCodec.MAX_NAME_LENGTH} characters", exitCode: ExitCode.Usage);
+                throw PadctlException.Usage($"layer {layer} needs a name of at most {LayoutCodec.MAX_NAME_LENGTH} characters");
             }
 
             var existing = layer < current.Count ? current[layer] : null;

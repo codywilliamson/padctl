@@ -1,5 +1,6 @@
 using Padctl.Layouts;
 using Padctl.Protocol;
+using Padctl.Shared;
 
 namespace Padctl.Tests;
 
@@ -64,13 +65,13 @@ public class MacroTests
     [Arguments("tap a 4")]
     [Arguments("tap a 60001")]
     public async Task A_bad_step_is_quoted_in_the_error(string step) =>
-        await Assert.That(() => Slot("once", step)).Throws<PadException>().WithMessageContaining($"'{step}'");
+        await Assert.That(() => Slot("once", step)).Throws<PadctlException>().WithMessageContaining($"'{step}'");
 
     [Test]
     public async Task An_unknown_mode_is_refused() =>
-        await Assert.That(() => Slot("forever", "tap a")).Throws<PadException>().WithMessageContaining("'forever'");
+        await Assert.That(() => Slot("forever", "tap a")).Throws<PadctlException>().WithMessageContaining("'forever'");
 
     [Test]
     public async Task A_macro_with_no_steps_is_refused() =>
-        await Assert.That(() => Slot("once")).Throws<PadException>();
+        await Assert.That(() => Slot("once")).Throws<PadctlException>();
 }
