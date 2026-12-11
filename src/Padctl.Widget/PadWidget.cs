@@ -6,7 +6,7 @@ using Microsoft.UI.Xaml.Media;
 using Padctl.Device;
 using Padctl.Features.Show;
 using Padctl.Layouts;
-using Padctl.Protocol;
+using Padctl.Shared;
 using static Microsoft.UI.Reactor.Factories;
 
 namespace Padctl.Widget;
@@ -21,6 +21,9 @@ sealed class PadWidget : Component
     const double KEY_SIZE = 124;
     const double KEY_GAP = 8;
     const double DIM = 0.6;
+
+    // hints carry a label for the cli, "fix: plug it in". the window shows the words after it
+    const string HINT_LABEL_END = ": ";
 
     static readonly WindowIcon Glyph = TrayGlyph.Create();
 
@@ -153,11 +156,11 @@ sealed class PadWidget : Component
     {
         try
         {
-            return new PadView(await PadReader.ReadSnapshotAsync(CancellationToken.None), null);
+            return new PadView(await PadReader.ReadSnapshotAsync(new HidPadPort(), CancellationToken.None), null);
         }
-        catch (PadException e)
+        catch (PadctlException e)
         {
-            return new PadView(null, e.Hint is null ? e.Message : $"{e.Message}. {e.Hint}");
+            return new PadView(null, e.Hint is null ? e.Message : $"{e.Message}. {e.Hint[(e.Hint.IndexOf(HINT_LABEL_END, StringComparison.Ordinal) + HINT_LABEL_END.Length)..]}");
         }
     }
 }

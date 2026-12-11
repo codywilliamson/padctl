@@ -1,9 +1,14 @@
 bin/
 obj/
+out/
 artifacts/
 *.user
 .vs/
+.idea/
 TestResults/
+
+.claude/worktrees/
+
 # personal pad configs hold local paths
 /backup/
 /layouts/

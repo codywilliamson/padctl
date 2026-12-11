@@ -28,20 +28,8 @@ static class PadReader
     }
 
     // opens the pad, reads every layer and lets go of it again
-    public static async Task<PadSnapshot> ReadSnapshotAsync(CancellationToken ct)
-    {
-        using var link = PadLink.Open();
-        await link.QueryAsync(PadCommand.CONNECT, [], ct);
-        try
-        {
-            var info = ProductInfo.Parse(await link.QueryAsync(PadCommand.PRODUCT_INFO, [], ct));
-            return new PadSnapshot(info, ToLayout(await ReadAllAsync(link, info, ct)));
-        }
-        finally
-        {
-            await link.RequestAsync(PadCommand.DISCONNECT, [], CancellationToken.None);
-        }
-    }
+    public static Task<PadSnapshot> ReadSnapshotAsync(IPadPort port, CancellationToken ct, Action<string>? trace = null) =>
+        PadSession.RunAsync(port, trace, async (link, info) => new PadSnapshot(info, ToLayout(await ReadAllAsync(link, info, ct))), ct);
 
     public static Layout ToLayout(List<PadLayer> layers) =>
         new([.. layers.Select(layer => new LayoutLayer(layer.Name, [.. layer.Keys.Select(LayoutCodec.ToEntry)]))]);

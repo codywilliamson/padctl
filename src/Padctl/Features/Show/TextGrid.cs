@@ -1,44 +1,44 @@
-using System.Text;
 using Padctl.Layouts;
 
 namespace Padctl.Features.Show;
 
+// the pad as a grid of boxes, one line of text per list entry
 static class TextGrid
 {
     const int CELL_WIDTH = 22;
     const string ELLIPSIS = "…";
 
-    public static string Render(Layout layout)
+    public static List<string> Lines(Layout layout)
     {
-        var text = new StringBuilder();
+        var lines = new List<string>();
         for (var layer = 0; layer < layout.Layers.Count; layer++)
         {
-            text.AppendLine($"layer {layer} '{layout.Layers[layer].Name}'");
-            AppendLayer(text, layout.Layers[layer].Keys);
+            lines.Add($"layer {layer} '{layout.Layers[layer].Name}'");
+            AddLayer(lines, layout.Layers[layer].Keys);
         }
 
-        return text.ToString();
+        return lines;
     }
 
-    static void AppendLayer(StringBuilder text, List<LayoutKey> keys)
+    static void AddLayer(List<string> lines, List<LayoutKey> keys)
     {
         var columns = KeyCard.Columns(keys.Count);
         var cards = keys.Select((key, number) => KeyCard.For(number, key)).ToList();
-        text.AppendLine(Rule('┌', '┬', '┐', columns));
+        lines.Add(Rule('┌', '┬', '┐', columns));
         for (var start = 0; start < cards.Count; start += columns)
         {
             if (start > 0)
             {
-                text.AppendLine(Rule('├', '┼', '┤', columns));
+                lines.Add(Rule('├', '┼', '┤', columns));
             }
 
             var row = Enumerable.Range(start, columns).Select(i => i < cards.Count ? cards[i] : null).ToList();
-            text.AppendLine(Line(row, card => card.Number.ToString()));
-            text.AppendLine(Line(row, card => card.Title));
-            text.AppendLine(Line(row, card => card.Detail));
+            lines.Add(Line(row, card => card.Number.ToString()));
+            lines.Add(Line(row, card => card.Title));
+            lines.Add(Line(row, card => card.Detail));
         }
 
-        text.AppendLine(Rule('└', '┴', '┘', columns));
+        lines.Add(Rule('└', '┴', '┘', columns));
     }
 
     static string Rule(char left, char middle, char right, int columns) =>
@@ -47,6 +47,10 @@ static class TextGrid
     static string Line(List<KeyCard?> row, Func<KeyCard, string> part) =>
         "│" + string.Join("│", row.Select(card => $" {Fit(card is null ? "" : part(card))} ")) + "│";
 
-    static string Fit(string value) =>
-        value.Length <= CELL_WIDTH ? value.PadRight(CELL_WIDTH) : value[..(CELL_WIDTH - 1)] + ELLIPSIS;
+    // typed text can hold a newline or tab, which would break the box
+    static string Fit(string value)
+    {
+        var flat = value.Replace('\n', ' ').Replace('\t', ' ');
+        return flat.Length <= CELL_WIDTH ? flat.PadRight(CELL_WIDTH) : flat[..(CELL_WIDTH - 1)] + ELLIPSIS;
+    }
 }

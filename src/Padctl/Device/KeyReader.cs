@@ -1,4 +1,5 @@
 using Padctl.Protocol;
+using Padctl.Shared;
 
 namespace Padctl.Device;
 
@@ -32,6 +33,6 @@ static class KeyReader
             values.AddRange(part.AsSpan(VALUES_OFFSET));
         }
 
-        throw new PadException($"key {key} on layer {layer} never sent its end packet");
+        throw PadctlException.Device($"key {key} on layer {layer} never sent its end packet");
     }
 }

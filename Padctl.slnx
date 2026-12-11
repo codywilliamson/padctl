@@ -5,5 +5,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Padctl.Tests/Padctl.Tests.csproj" />
+    <Project Path="tests/Padctl.E2E/Padctl.E2E.csproj" />
   </Folder>
 </Solution>
