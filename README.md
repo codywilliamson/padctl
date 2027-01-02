@@ -18,10 +18,11 @@ See [SECURITY.md](SECURITY.md) for details.
 
 ## Program a key
 
-Plug the pad in and save what it holds now. Keep this file; it is also your backup.
+Plug the pad in and export its current layout in an empty folder. Keep `backup.json` untouched and edit only `layout.json`.
 
 ```powershell
-padctl export > layout.json
+padctl export > backup.json
+Copy-Item backup.json layout.json
 ```
 
 A layer is a name and nine keys, in the pad's own key order. An empty object is an unassigned key.
@@ -44,12 +45,12 @@ A layer is a name and nine keys, in the pad's own key order. An empty object is 
 }
 ```
 
-Run `apply` to see what would change. It writes nothing yet.
+Run `apply` to preview the changes without writing to the pad. In this example, the first two keys were unassigned and everything else already matched the file.
 
 ```
 > padctl apply layout.json
 change layer 0 key 0: unassigned -> chord win+alt+k 'Mute'
-change layer 0 key 3: unassigned -> chord ctrl+shift+m 'Mute in Teams'
+change layer 0 key 1: unassigned -> chord ctrl+shift+m 'Mute in Teams'
 written false
 dry run: 2 changes not written, pass --yes to write them
 ```
@@ -59,7 +60,7 @@ Pass `--yes` to store it. padctl then reads the pad back and compares it with th
 ```
 > padctl apply layout.json --yes
 change layer 0 key 0: unassigned -> chord win+alt+k 'Mute'
-change layer 0 key 3: unassigned -> chord ctrl+shift+m 'Mute in Teams'
+change layer 0 key 1: unassigned -> chord ctrl+shift+m 'Mute in Teams'
 written true
 
 ✓ wrote 2 changes, read back and verified in 1.4s
@@ -73,7 +74,7 @@ padctl: layer 0 key 2 has unknown key 'hyper'
   fix: names look like ctrl, shift, alt, win, a, 7, f5, enter
 ```
 
-`apply` stores every layer in the file, and the file's layer count becomes the pad's layer count. To put things back, apply the export you saved first.
+`apply` stores every layer in the file, and the file's layer count becomes the pad's layer count. To restore the original layout, preview it with `padctl apply backup.json`, then run `padctl apply backup.json --yes`.
 
 ## What a key can be
 
